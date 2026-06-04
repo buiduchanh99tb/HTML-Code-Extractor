@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="https://cdn-icons-png.flaticon.com/512/3291/3291670.png">
+    <title>HTML Code Extractor</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --secondary-color: #0ea5e9;
+            --secondary-hover: #0284c7;
+            --text-color: #1f2937;
+            --text-muted: #4b5563;
+            --border-color: #e5e7eb;
+            --code-bg: #1e1e2e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 2rem 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+
+        header {
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .badge-container {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .count-badge {
+            font-size: 0.8rem;
+            background: #e0e7ff;
+            color: var(--primary-color);
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .count-badge.style-badge {
+            background: #e0f2fe;
+            color: var(--secondary-color);
+        }
+
+        .count-badge.removed {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        .btn-group {
+            margin: 1.5rem 0;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            min-width: 150px;
+            padding: 0.8rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-style {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-style:hover {
+            background-color: var(--secondary-hover);
+        }
+
+        .btn-secondary {
+            background-color: #f3f4f6;
+            color: var(--text-muted);
+            flex: 0 1 auto;
+            min-width: 100px;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e5e7eb;
+        }
+
+        .result-container {
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .result-container.active {
+            display: block;
+        }
+
+        .code-output {
+            background-color: var(--code-bg);
+            color: #cdd6f4;
+            padding: 1.2rem;
+            border-radius: 10px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-family: 'Fira Code', Consolas, Monaco, 'Andale Mono', monospace;
+            font-size: 0.9rem;
+            max-height: 400px;
+            border: 1px solid #313244;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #10b981;
+            color: white;
+            padding: 0.6rem 1.5rem;
+            border-radius: 30px;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>HTML Code Extractor</h1>
+            <p>Dán HTML để tách nhanh toàn bộ thẻ &lt;script&gt; hoặc &lt;style&gt;</p>
+        </header>
+
+        <main>
+            <div class="section-title">Nguồn HTML</div>
+            <textarea id="htmlInput" placeholder="Dán code HTML vào đây..."></textarea>
+
+            <div class="btn-group">
+                <button class="btn-secondary" onclick="clearAll()">Xóa hết</button>
+                <button class="btn-primary" onclick="extractScripts()">Lấy thẻ &lt;script&gt;</button>
+                <button class="btn-style" onclick="extractStyles()">Lấy thẻ &lt;style&gt;</button>
+            </div>
+
+            <div id="resultWrapper" class="result-container">
+                <div class="section-title">
+                    <span id="resultTitle">Kết quả bóc tách</span>
+                    <div class="badge-container">
+                        <span class="count-badge removed" id="removedBadge" style="display: none;"></span>
+                        <span class="count-badge" id="resultBadge">Tìm thấy: 0</span>
+                    </div>
+                </div>
+                <pre class="code-output" id="codeOutput"></pre>
+                <div class="btn-group" style="margin-bottom: 0;">
+                    <button class="btn-primary" id="copyBtn" onclick="copyToClipboard()">Sao chép kết quả</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast" class="toast">Đã sao chép vào bộ nhớ tạm!</div>
+
+    <script>
+        const htmlInput = document.getElementById('htmlInput');
+        const outputElement = document.getElementById('codeOutput');
+        const resultWrapper = document.getElementById('resultWrapper');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultBadge = document.getElementById('resultBadge');
+        const removedBadge = document.getElementById('removedBadge');
+        const copyBtn = document.getElementById('copyBtn');
+
+        // Hàm xử lý chung để kiểm tra dữ liệu đầu vào
+        function validateInput() {
+            if (!htmlInput.value.trim()) {
+                alert("Vui lòng dán đoạn code HTML trước!");
+                return false;
+            }
+            return true;
+        }
+
+        // 1. Xử lý bóc tách thẻ SCRIPT (Giữ nguyên logic cũ + loại bỏ JSON-LD)
+        function extractScripts() {
+            if (!validateInput()) return;
+
+            removedBadge.style.display = 'none';
+            resultBadge.className = 'count-badge'; // Trả về màu indigo mặc định
+            resultTitle.textContent = "Kết quả bóc tách thẻ <script>";
+            copyBtn.className = 'btn-primary';
+
+            const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+            const matches = htmlInput.value.match(scriptRegex);
+
+            if (matches && matches.length > 0) {
+                let removedCounter = 0;
+                const filteredMatches = matches.filter(scriptTag => {
+                    const isJsonLd = /type\s*=\s*["']\s*application\/ld\+json\s*["']/i.test(scriptTag);
+                    if (isJsonLd) removedCounter++;
+                    return !isJsonLd;
+                });
+
+                if (removedCounter > 0) {
+                    removedBadge.textContent = `Đã bỏ: ${removedCounter} JSON-LD`;
+                    removedBadge.style.display = 'inline-block';
+                }
+
+                if (filteredMatches.length > 0) {
+                    outputElement.textContent = filteredMatches.join('\n\n');
+                    resultBadge.textContent = `Giữ lại: ${filteredMatches.length} thẻ`;
+                } else {
+                    outputElement.textContent = "Tất cả các thẻ script tìm thấy đều là JSON-LD và đã bị loại bỏ.";
+                    resultBadge.textContent = `Giữ lại: 0 thẻ`;
+                }
+            } else {
+                outputElement.textContent = "Không tìm thấy thẻ <script> nào.";
+                resultBadge.textContent = `Tìm thấy: 0 thẻ`;
+            }
+            resultWrapper.classList.add('active');
+            resultWrapper.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 2. Xử lý bóc tách thẻ STYLE (Tính năng mới)
+        function extractStyles() {
+            if (!validateInput()) return;
+
+            removedBadge.style.display = 'none';
+            resultBadge.className = 'count-badge style-badge'; // Đổi badge sang màu xanh sky
+            resultTitle.textContent = "Kết quả bóc tách thẻ <style>";
+            copyBtn.className = 'btn-style'; // Đổi màu nút copy đồng bộ với màu Style
+
+            // Regex bóc tách các cặp thẻ <style>...</style> kể cả có attribute (như scoped, nonce,...)
+            const styleRegex = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
+            const matches = htmlInput.value.match(styleRegex);
+
+            if (matches && matches.length > 0) {
+                outputElement.textContent = matches.join('\n\n');
+                resultBadge.textContent = `Tìm thấy: ${matches.length} thẻ`;
+            } else {
+                outputElement.textContent = "Không tìm thấy bất kỳ thẻ <style> nào trong đoạn mã HTML.";
+                resultBadge.textContent = `Tìm thấy: 0 thẻ`;
+            }
+            resultWrapper.classList.add('active');
+            resultWrapper.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function clearAll() {
+            htmlInput.value = '';
+            outputElement.textContent = '';
+            removedBadge.style.display = 'none';
+            resultWrapper.classList.remove('active');
+        }
+
+        function copyToClipboard() {
+            const codeText = outputElement.textContent;
+            if (!codeText || codeText.startsWith("Không tìm thấy") || codeText.startsWith("Tất cả các thẻ")) return;
+
+            navigator.clipboard.writeText(codeText).then(() => {
+                const toast = document.getElementById('toast');
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2000);
+            }).catch(err => {
+                console.error('Không thể sao chép: ', err);
+            });
+        }
+    </script>
+</body>
+</html>
