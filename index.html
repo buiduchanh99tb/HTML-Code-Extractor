@@ -13,6 +13,8 @@
             --primary-hover: #4338ca;
             --secondary-color: #0ea5e9;
             --secondary-hover: #0284c7;
+            --schema-color: #10b981;
+            --schema-hover: #059669;
             --text-color: #1f2937;
             --text-muted: #4b5563;
             --border-color: #e5e7eb;
@@ -90,6 +92,11 @@
             color: var(--secondary-color);
         }
 
+        .count-badge.schema-badge {
+            background: #d1fae5;
+            color: var(--schema-color);
+        }
+
         .count-badge.removed {
             background: #fee2e2;
             color: #ef4444;
@@ -147,6 +154,15 @@
 
         .btn-style:hover {
             background-color: var(--secondary-hover);
+        }
+
+        .btn-schema {
+            background-color: var(--schema-color);
+            color: white;
+        }
+
+        .btn-schema:hover {
+            background-color: var(--schema-hover);
         }
 
         .btn-secondary {
@@ -207,7 +223,7 @@
     <div class="container">
         <header>
             <h1>HTML Code Extractor</h1>
-            <p>Dán HTML để tách nhanh toàn bộ thẻ &lt;script&gt; hoặc &lt;style&gt;</p>
+            <p>Dán HTML để tách nhanh thẻ &lt;script&gt;, Schema (JSON-LD) hoặc &lt;style&gt;</p>
         </header>
 
         <main>
@@ -217,6 +233,7 @@
             <div class="btn-group">
                 <button class="btn-secondary" onclick="clearAll()">Xóa hết</button>
                 <button class="btn-primary" onclick="extractScripts()">Lấy thẻ &lt;script&gt;</button>
+                <button class="btn-schema" onclick="extractSchema()">Lấy Schema (JSON-LD)</button>
                 <button class="btn-style" onclick="extractStyles()">Lấy thẻ &lt;style&gt;</button>
             </div>
 
@@ -256,7 +273,7 @@
             return true;
         }
 
-        // 1. Xử lý bóc tách thẻ SCRIPT (Giữ nguyên logic cũ + loại bỏ JSON-LD)
+        // 1. Xử lý bóc tách thẻ SCRIPT thông thường (loại bỏ JSON-LD)
         function extractScripts() {
             if (!validateInput()) return;
 
@@ -296,7 +313,47 @@
             resultWrapper.scrollIntoView({ behavior: 'smooth' });
         }
 
-        // 2. Xử lý bóc tách thẻ STYLE (Tính năng mới)
+        // 2. Xử lý bóc tách chỉ các thẻ SCHEMA (JSON-LD)
+        function extractSchema() {
+            if (!validateInput()) return;
+
+            removedBadge.style.display = 'none';
+            resultBadge.className = 'count-badge schema-badge'; // Đổi màu badge sang màu lục
+            resultTitle.textContent = "Kết quả bóc tách Schema (JSON-LD)";
+            copyBtn.className = 'btn-schema'; // Đổi màu nút copy đồng bộ với màu Schema
+
+            const scriptRegex = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+            const matches = htmlInput.value.match(scriptRegex);
+
+            if (matches && matches.length > 0) {
+                let removedCounter = 0;
+                const schemaMatches = matches.filter(scriptTag => {
+                    const isJsonLd = /type\s*=\s*["']\s*application\/ld\+json\s*["']/i.test(scriptTag);
+                    if (!isJsonLd) removedCounter++;
+                    return isJsonLd;
+                });
+
+                if (removedCounter > 0) {
+                    removedBadge.textContent = `Đã bỏ: ${removedCounter} JS thường`;
+                    removedBadge.style.display = 'inline-block';
+                }
+
+                if (schemaMatches.length > 0) {
+                    outputElement.textContent = schemaMatches.join('\n\n');
+                    resultBadge.textContent = `Giữ lại: ${schemaMatches.length} thẻ`;
+                } else {
+                    outputElement.textContent = "Không tìm thấy thẻ script Schema (JSON-LD) nào.";
+                    resultBadge.textContent = `Giữ lại: 0 thẻ`;
+                }
+            } else {
+                outputElement.textContent = "Không tìm thấy thẻ <script> nào.";
+                resultBadge.textContent = `Tìm thấy: 0 thẻ`;
+            }
+            resultWrapper.classList.add('active');
+            resultWrapper.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 3. Xử lý bóc tách thẻ STYLE
         function extractStyles() {
             if (!validateInput()) return;
 
@@ -305,7 +362,6 @@
             resultTitle.textContent = "Kết quả bóc tách thẻ <style>";
             copyBtn.className = 'btn-style'; // Đổi màu nút copy đồng bộ với màu Style
 
-            // Regex bóc tách các cặp thẻ <style>...</style> kể cả có attribute (như scoped, nonce,...)
             const styleRegex = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
             const matches = htmlInput.value.match(styleRegex);
 
